@@ -9,10 +9,10 @@ temps <- read.table(
 # Approach 1 -- Applying Holt-Winters on all data 
 
 #View(temps[, -1])
-temp_vector <- as.vector(as.matrix(temps[, -1]))
+temps_vector <- as.vector(as.matrix(temps[, -1]))
 
 time_series_temps <- ts(
-  temp_vector, 
+  temps_vector, 
   frequency = 123
 )
 
@@ -76,21 +76,38 @@ abline(model2, col = "red")
 raw_data <- as.matrix(temps[, -1])
 
 end_of_summer_by_year <- numeric(20)
+cooling_rates <- numeric(20)
 
 for (i in 1:20) {
   year_temps <- ts(raw_data[, i])
   hw <- HoltWinters(year_temps, beta = FALSE, gamma = FALSE)
   smoothed <- fitted(hw)[, "xhat"]
   end_of_summer_by_year[i] <- max(which(smoothed > 80))
+  
+  days <- 1:length(smoothed)
+  rate_model <- lm(smoothed ~ days)
+  cooling_rates[i] <- coef(rate_model)[2]
+  
 }
 
 end_of_summer_by_year
+cooling_rates
 
 all_20_years <- 1996:2015
 model_per_year <- lm(end_of_summer_by_year ~ all_20_years)
+cooling_rate_model <- lm(cooling_rates ~ all_20_years)
+
+summary(cooling_rate_model)
 summary(model_per_year)
 
+#plot
 plot(all_20_years, end_of_summer_by_year, 
      xlab = "Year", ylab = "Last Day Above 80°F",
-     main = "Approach 2 -- Per Year Smoothing")
+     main = "Approach 2.2 -- Per Year Smoothing")
 abline(model_per_year, col = "red")
+
+#plot
+plot(all_20_years, cooling_rates,
+     xlab = "Year", ylab = "Cooling Rate (degrees/day)",
+     main = "Approach 2.2 -- Cooling Rate Over Time (Per-Year Smoothing)")
+abline(cooling_rate_model, col = "red")
